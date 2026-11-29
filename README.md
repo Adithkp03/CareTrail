@@ -1,23 +1,35 @@
 # CareTrail
 
-CareTrail is a maternal-health journey prototype built for the Vanquishers hackathon team. It shows a patient her pregnancy timeline, next visits, report values requiring review, and plain-language guidance. It is **not** a diagnostic tool or a substitute for a clinician. Use only synthetic data in demos until clinical, security and retention reviews are complete.
+CareTrail is a patient-held maternal-health companion: a **Done / Now / Next** timeline of a woman's care journey from pregnancy through postpartum. It helps a patient track and stay compliant with antenatal care — upcoming visits, reports due, results that need review, and plain-language guidance in her own language — while giving her clinician a workspace to review records and sign off on progress.
 
-## What works in this release
+Built by Team Vanquishers for Health-a-thon 2026 (Maternal & Child Health track, "Patient Health Journey Progress"). CareTrail is a prototype under active development. It is **not** a diagnostic tool, not an electronic medical record, and not a substitute for a clinician. Use synthetic demo data only until clinical, security and retention reviews are complete.
 
-- Patient phone/password signup and login with consent; a one-click synthetic Anjali demo. The timeline derives gestational age, 14 antenatal milestones, done/now/upcoming/next states, overdue labels and a next-up card from the versioned pathway.
-- Upload a text report, PDF with selectable text, or a photo. Extraction proposes tracked values; the patient can edit/select them before confirmation. Confirmed values appear on the journey. The latest value per test code is compared with configured thresholds, and an out-of-range value creates a review flag. This is **not a diagnosis**.
-- New sign-off requires a provisioned clinician account and an explicit patient grant to that journey. No clinician account is provisioned for this demo, so the sign-off flow is unavailable until a real clinician is verified and provisioned. Historical typed-name sign-offs remain labelled unverified.
-- English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali and Marathi UI options. Some server-provided text may remain English if translation is unavailable. New-language clinical text is machine-translated and needs native-speaker and doctor review. The Sarvam Listen route produced live audio in all five newly added languages on the deployed synthetic demo. Voice Ask/STT has only mock-route tests, not real clips.
-- A local-only movement note counter. It is not a fetal assessment, target count, or clinical record. Reduced or absent movements warrant prompt medical advice.
-- A web/PWA frontend, FastAPI backend and Capacitor Android debug APK workflow. Offline is limited to previously loaded GET/timeline data and static assets; writes are not queued or synced.
+## What it does
 
-Source entry points: `frontend/app/`, `backend/app/`, `backend/app/pathways/antenatal_v1.json`, `backend/tests/`, `.github/workflows/android-apk.yml`. Earlier phases and evolving decisions live in [the development log](docs/development-log.md).
+**For patients**
 
-## Live deployment and what was actually checked
+- A pregnancy journey generated from LMP / due date: 14 antenatal milestones across three trimesters shown as Done / Now / Next, with overdue labels and a next-up card. After birth intake the app flips to postpartum mode: WHO growth charts, the India UIP vaccine schedule, 42-day checkup, family planning, and a wellbeing hub with mental-health check-in and SOS helplines (Tele-MANAS 14416, KIRAN, 112).
+- Report upload (text, PDF, or photo): values are extracted and *proposed*, never silently accepted. The patient compares each value, unit and date with the original and confirms before it appears on the journey.
+- Rule-based risk flags: out-of-range results (Hb, BP, glucose, TSH by trimester) are flagged from doctor-set threshold rules, not from a language model. A flag means "review with your doctor", never a diagnosis.
+- Reminders and alerts: appointment reminders, missed-care and abnormal-result alerts in an in-app inbox.
+- Eight Indian languages — English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi — chosen from a drop-down at login, with voice narration. Machine-translated clinical text is flagged in-app pending native-speaker and doctor review.
+- A help assistant that answers general questions from a curated guidance library (no generative medical advice; warning-sign questions always say "contact your doctor") and can pass a question to the patient's linked doctor.
+- A patient community room, a nearby-facility and blood-bank locator (OpenStreetMap), medication and hydration reminders on Android, data export, and account deletion.
 
-The web production URL is https://caretrail-web.vercel.app/ and the API production alias used by that web build is https://caretrail-adith-k-ps-projects.vercel.app/ (`/health`). Production was last verified on September 25, 2026 from commit `297617a`; this document describes the pending deployment. Vercel is **not connected to GitHub for automatic deployments**. Merging a PR alone does not update production. `render.yaml` is not a live Render deployment. The backend is also aliased as `caretrail-two.vercel.app`.
+**For clinicians**
 
-Verified on the live synthetic demo: web login/reset, journey load (Anjali at 22 weeks, 3 of 14 milestones done), eight-language picker, and actual Sarvam Listen WAV output for Tamil, Telugu, Kannada, Bengali and Marathi. Main's Android APK build passed in [GitHub Actions](https://github.com/Adithkp03/CareTrail/actions/runs/36140032950). Not verified end to end on production: photo upload through confirmation, flags and sign-off; real Ask voice/STT; installation and use on a real Android phone. The APK API target is baked in during CI via `APK_API_URL`, and its effective value has not been independently verified here. A green build is not proof it points to the live API.
+- Real clinician accounts with server-side role checks; a patient explicitly grants a clinician access to her journey.
+- A clinician web workspace: patient roster, per-patient record review, EHR document upload (PDF/images), sign-off shown on the patient's timeline as a verified badge, and doctor-to-patient instructions the patient acknowledges.
+- A specialist-referral demo section (clearly labelled, fictional hospitals). The product principle: a referral sends the patient to the right care at a place she can afford — never a business between doctors.
+
+## Architecture
+
+- `frontend/` — Next.js mobile-first web/PWA: patient app and clinician workspace.
+- `backend/` — Python FastAPI: journey engine, report extraction, threshold rules, reminders, multilingual services, and patient-scoped AI traces (provider metadata only).
+- `android-native/` — native Android app (Kotlin + Jetpack Compose) on the same backend API; the newest Android features store data locally and server sync is in progress.
+- Database and auth: PostgreSQL on Supabase with Row Level Security on every table; only the backend role touches the database.
+- AI providers (server-side keys only, never committed): Sarvam for translation and voice, Gemini for report extraction and guideline retrieval (embeddings + pgvector). The LLM never makes clinical decisions — threshold rules and curated content do.
+- Hosting: Vercel for web and API (auto-deploy from `main`), Supabase for the database. Live web app: https://caretrail-web.vercel.app
 
 ## Run locally
 
@@ -39,73 +51,24 @@ npm ci
 NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev
 ```
 
-Open `http://localhost:3000/login` and click "Try the demo (Anjali)". That button resets the **synthetic** demo patient; do not use it as a real patient's workspace. For a persistent deployment, set `DATABASE_URL` to a PostgreSQL connection string. Local development uses SQLite when it is unset. Configure `SARVAM_API_KEY` and `GEMINI_API_KEY` on the server only if you need provider calls; do not commit keys. Phone/password auth works without Supabase; optional Supabase sign-in requires the relevant Supabase variables. See [deployment setup](README-deploy.md) for background, but treat the live URLs and checks above as the current runtime record.
+Open `http://localhost:3000/login` and click "Try the demo (Anjali)". That button resets the **synthetic** demo patient; do not use it as a real patient's workspace. Local development uses SQLite when `DATABASE_URL` is unset; set it to a PostgreSQL connection string for a persistent deployment. Configure `SARVAM_API_KEY` and `GEMINI_API_KEY` on the server only if you need provider calls.
 
-Tests and local frontend build:
+Tests and production build:
 
 ```bash
 cd backend && python3 -m pytest -q
 cd ../frontend && npm ci && npm run build
 ```
 
-Before deployment of these changes, 89 backend tests and the frontend production build passed locally. Unit/mocked tests do not prove third-party provider output or medical correctness. The debug APK is downloadable from the Android APK workflow artifact; it is sideload-only, not a signed Play Store release. Set `APK_API_URL` to a phone-reachable deployed API before building, then verify the value in the built artifact and on a real device.
+The debug Android APK builds via GitHub Actions (`.github/workflows/`); set `APK_API_URL` to a phone-reachable deployed API before building and verify it on a real device. The APK is sideload-only, not a Play Store release.
 
-## Known limitations and safety work
+## Safety, privacy and status
 
-1. **Privacy:** AI trace records retain only provider metadata, and `/ai-traces` filters by patient. Legacy trace text is cleared on service startup. Text redaction before a cloud call remains incomplete, especially for images and unusual report layouts. Do not use real health data until the full data flow is independently reviewed.
-2. **Clinician trust:** new sign-offs require a provisioned clinician account and patient grant. None is provisioned for this demo; historical typed-name records are not verified clinician reviews.
-3. **Reports:** original new upload bytes are stored in the app database alongside the report row; older `/tmp` uploads may be unavailable and require re-upload. Patients must compare each proposed value, unit and date with the original before confirmation. Live image-provider accuracy, ambiguous values, duplicate reports and retention/deletion remain unverified.
-4. **Clinical review:** threshold units, flag messages, escalation wording, translated guidance, and source corpus need doctor/native-speaker review. The fallback guidance corpus is a demo summary, not a traceable, licensed guideline collection; generated text can be over-specific. A threshold breach is not a diagnosis.
-5. **Timeline/offline:** overdue and scheduling basics have unit tests, but changed LMP/EDD, rescheduling, pathway revisions and disconnected-write conflicts are not covered. Offline shows a cached timeline with a banner, not queued edits. Cache isolation across accounts needs review.
-6. **Operations:** there is no tested notification/reminder delivery, privacy-safe failure monitoring, or independently verified Android target/device run. Production deployment is manual.
+- CareTrail is a prototype, not an electronic medical record or emergency service. Do not use real patient reports in demos.
+- Clinical content is developed with input from a consulting doctor and remains under review: threshold wording, translations and the guidance corpus need clinician and native-speaker sign-off before real use. The in-app guidance corpus is a demo summary, not a licensed guideline collection.
+- Privacy: AI traces retain provider metadata only and are patient-scoped; text masking before cloud AI calls is partial, especially for images and unusual report layouts. See the in-app `/data-safety` page for the current data-safety statement.
+- Detailed known limitations, verification history and evolving decisions live in [the development log](docs/development-log.md).
 
-## Data safety and scope (prototype)
+## Team
 
-CareTrail is not an electronic medical record or emergency service. Patient
-accounts hold pregnancy dates, uploaded reports, extracted results, and account
-details. The frontend caches the last timeline in browser local storage for
-offline viewing. Cloud AI services may process report text, images, and questions.
-Text masking covers phone numbers, emails, and some name lines; it does not
-reliably remove every identifier, especially from images or unusual report
-formats. New AI traces retain provider, kind, status and latency metadata only,
-and `/ai-traces` is patient-scoped. Legacy trace text is cleared on service
-startup, but historic copies or provider-side processing cannot be ruled out.
-**Do not use real patient reports in this demo.** New report bytes are stored
-in the application database; older local `/tmp` uploads may be lost. This
-prototype lacks a tested retention or deletion workflow. It does not promise
-that lab identity can never be disclosed. Do not use it as a backup or
-production care system.
-
-## Clinical review queue and future ideas
-
-The doctor's wording suggestions remain review-pending, including NT at 11
-weeks to 13+6, first-trimester beta-hCG/PAPP-A screening, optional costly PlGF,
-warning signs, pregnancy registration, and a birth-kit reminder. All clinical
-wording and translations need clinician and native-speaker review before release.
-Exact pregnancy-specific TFT thresholds, units, gestational context, and
-interpretation are pending from the doctor; no TFT threshold or flag has been
-added. The NT window change applies to existing journeys through current pathway
-lookup, and explanation caches are keyed to the changed notes, so older cached wording is not reused.
-
-Future ideas, **not available now**: (1) organize scanned reports and
-prescriptions by date in separate folders for clinic visits; (2) a referral
-network of government health professionals for continuity of care after a move.
-Neither should imply that records are shared with professionals today.
-
-## Clinician password setup (pending PR)
-
-Only the operator creates a clinician account after verifying the doctor's
-identity. There is no public invite endpoint. After this PR is merged and
-deployed, the operator runs `python -m scripts.provision_clinician_setup
---name 'Dr Example' --email doctor@example.org
---web-origin https://caretrail-web.vercel.app` from `backend/` with the
-production `DATABASE_URL` loaded securely (never copy it into chat or logs).
-The script prints a one-time HTTPS link; only its SHA-256 digest is kept in
-the database. The link expires in 24 hours. The operator passes it to the
-account owner over a trusted channel; the owner forwards it to the verified
-doctor. The doctor sets her own 12+ character password on `/clinician/setup`.
-A used link cannot be replayed, and a new link invalidates the old one. Never
-email or message the clinician without the owner's approval. The owner then
-grants the doctor access to a specific journey; the separate clinician login
-can review and sign off that journey's flags. No clinician is provisioned by
-merging this PR alone.
+Team Vanquishers, with clinical review by Dr. Jyotsna Sharma.
