@@ -8,13 +8,13 @@ Built by Team Vanquishers for Health-a-thon 2026 (Maternal & Child Health track,
 
 **For patients**
 
-- A pregnancy journey generated from LMP / due date: 14 antenatal milestones across three trimesters shown as Done / Now / Next, with overdue labels and a next-up card. After birth intake the app flips to postpartum mode: WHO growth charts, the India UIP vaccine schedule, 42-day checkup, family planning, and a wellbeing hub with mental-health check-in and SOS helplines (Tele-MANAS 14416, KIRAN, 112).
+- A pregnancy journey generated from LMP / due date: 14 antenatal milestones across three trimesters shown as Done / Now / Next, with overdue labels and a next-up card.
 - Report upload (text, PDF, or photo): values are extracted and *proposed*, never silently accepted. The patient compares each value, unit and date with the original and confirms before it appears on the journey.
 - Rule-based risk flags: out-of-range results (Hb, BP, glucose, TSH by trimester) are flagged from doctor-set threshold rules, not from a language model. A flag means "review with your doctor", never a diagnosis.
 - Reminders and alerts: appointment reminders, missed-care and abnormal-result alerts in an in-app inbox.
 - Eight Indian languages — English, Malayalam, Hindi, Tamil, Telugu, Kannada, Bengali, Marathi — chosen from a drop-down at login, with voice narration. Machine-translated clinical text is flagged in-app pending native-speaker and doctor review.
 - A help assistant that answers general questions from a curated guidance library (no generative medical advice; warning-sign questions always say "contact your doctor") and can pass a question to the patient's linked doctor.
-- A patient community room, a nearby-facility and blood-bank locator (OpenStreetMap), medication and hydration reminders on Android, data export, and account deletion.
+- On Android: postpartum mode after a birth is recorded (WHO growth charts, the India UIP vaccine schedule, 42-day checkup, family planning, and a wellbeing hub with mental-health check-in and SOS helplines: Tele-MANAS 14416, KIRAN, 112), a patient community room, a nearby-facility and blood-bank locator (OpenStreetMap), medication and hydration reminders, and structured data export. Account deletion is self-serve from the web account page.
 
 **For clinicians**
 
